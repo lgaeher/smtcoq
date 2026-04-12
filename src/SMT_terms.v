@@ -302,6 +302,9 @@ Module Typ.
     Definition interp_compdec (t:type) : CompDec (interp t) :=
       projT2 (interp_compdec_aux t).
 
+    Definition interp_eqdec (t:type) : EqbType (interp t) :=
+      eqbtype_of_compdec (c:=interp_compdec t).
+
 
     Definition interp_ftype (t:ftype) :=
       List.fold_right (fun dom codom => interp dom -> codom)
@@ -326,7 +329,7 @@ Module Typ.
 
 
       Definition i_eqb (t:type) : interp t -> interp t -> bool :=
-        eqb_of_compdec (interp_compdec t).
+        eqb_of_eqdec (interp_eqdec t).
 
 
       Lemma eqb_compdec_spec {t} (c : CompDec t) : forall x y,
@@ -349,14 +352,15 @@ Module Typ.
       Proof.
         intros.
         unfold i_eqb.
-        apply eqb_compdec_spec.
+        destruct (interp_eqdec t) as [eqb heqb].
+        simpl. apply heqb.
       Qed.
 
       Lemma i_eqb_spec_false : forall t x y, i_eqb t x y = false <-> x <> y.
       Proof.
         intros.
         unfold i_eqb.
-        apply eqb_compdec_spec_false.
+        apply eqb_spec_false.
       Qed.
 
       Lemma reflect_eqb_compdec {t} (c : CompDec t) : forall x y,
@@ -371,7 +375,7 @@ Module Typ.
       Proof.
         intros.
         unfold i_eqb.
-        apply reflect_eqb_compdec.
+        apply SMT_classes.reflect_eqb.
       Qed.
 
      Lemma i_eqb_sym : forall t x y, i_eqb t x y = i_eqb t y x.
@@ -380,7 +384,7 @@ Module Typ.
 
       Definition i_eqb_eqb (t:type) : interp t -> interp t -> bool :=
         match t with
-        | Tindex i => eqb_of_compdec (t_i.[of_Z (Z.of_N i)]).(te_compdec)
+        | Tindex i => eqb_of_typ_eqdec (typ_eqdec_of_compdec (t_i.[of_Z (Z.of_N i)]))
         | TZ => Z.eqb (* Zeq_bool *)
         | Tbool => Bool.eqb
         | Tpositive => Pos.eqb
