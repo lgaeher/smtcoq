@@ -1430,7 +1430,20 @@ Transparent build_z_atom.
    Local Notation hinterp := (Atom.interp_hatom t_i t_func t_atom).
    Local Notation interp := (Atom.interp t_i t_func t_atom).
 
-   Lemma get_eq_interp :
+   Lemma apply_binop_eqb_bridge_eq :
+     forall t tv1 tv2,
+       Atom.apply_binop t_i t t Typ.Tbool (Typ.i_eqb t_i t) tv1 tv2 =
+       Atom.apply_binop t_i t t Typ.Tbool (Typ.i_eqb_bridge t_i t) tv1 tv2.
+   Proof.
+     intros t [t1 v1] [t2 v2].
+     unfold Atom.apply_binop; simpl.
+     destruct (Typ.cast t1 t); destruct (Typ.cast t2 t); try reflexivity.
+     f_equal.
+     symmetry.
+     apply Typ.i_eqb_bridge_eq_i_eqb.
+   Qed.
+
+   Lemma get_eq_interp_legacy :
      forall (l:_lit) (f:Atom.hatom -> Atom.hatom -> C.t),
        (forall xa, t_form.[Lit.blit l] = Form.Fatom xa ->
          forall t a b, t_atom.[xa] = Atom.Abop (Atom.BO_eq t) a b ->
@@ -1459,6 +1472,29 @@ Transparent build_z_atom.
      unfold Atom.interp_form_hatom, Atom.interp_hatom at 1;simpl.
      rewrite Atom.t_interp_wf, H0;simpl;trivial.
      trivial.
+   Qed.
+
+   Lemma get_eq_interp :
+     forall (l:_lit) (f:Atom.hatom -> Atom.hatom -> C.t),
+       (forall xa, t_form.[Lit.blit l] = Form.Fatom xa ->
+         forall t a b, t_atom.[xa] = Atom.Abop (Atom.BO_eq t) a b ->
+           Lit.is_pos l ->
+           rho (Lit.blit l) =
+           Atom.interp_bool t_i
+           (Atom.apply_binop t_i t t Typ.Tbool (Typ.i_eqb_bridge t_i t)
+             (hinterp a) (hinterp b)) ->
+           Typ.eqb (get_type t_i t_func t_atom a) t -> Typ.eqb (get_type t_i t_func t_atom b) t ->
+           C.interp rho (f a b)) ->
+       C.interp rho (get_eq l f).
+   Proof.
+     intros l f Hf.
+     apply get_eq_interp_legacy.
+     intros xa Hxa t a b Hab Hpos Hrho Hta Htb.
+     apply (Hf xa Hxa t a b Hab Hpos).
+     - rewrite <- apply_binop_eqb_bridge_eq.
+       exact Hrho.
+     - exact Hta.
+     - exact Htb.
    Qed.
 
    Lemma get_not_le_interp :
@@ -1522,7 +1558,6 @@ Transparent build_z_atom.
      rewrite H3 in H1; simpl in H1; elim diff_true_false; trivial.
      rewrite H2 in H0; simpl in H1; elim diff_true_false; trivial.
    Qed.
-
 
    Lemma valid_check_micromega :
      forall cl c, C.valid rho (check_micromega cl c).
