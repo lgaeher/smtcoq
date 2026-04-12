@@ -227,9 +227,15 @@ let call_verit timeout _ _ rt ro ra_quant rf_quant first lsmt =
           CoqInterface.error ("veriT failed with the error: " ^ l)
       done
     with End_of_file -> () in
-  if exit_code = 124 (*code for timeout*) then (close_in win; Sys.remove wname; Sys.remove oname; let _ = CoqInterface.anomaly "veriT timed out" in ());
+  if exit_code = 124 (*code for timeout*) then
+    (close_in win; Sys.remove wname; Sys.remove oname;
+     CoqInterface.error "veriT timed out");
   try
-    if exit_code <> 0 then verit_non_zero_exit (command,exit_code);
+    if exit_code <> 0 then begin
+      verit_non_zero_exit (command,exit_code);
+      SolverStatus.error_command_failed
+        ~solver:"veriT" ~command ~exit_code
+    end;
     raise_warnings_errors ();
     let res = import_trace ra_quant rf_quant logfilename (Some first) lsmt in
     close_in win; Sys.remove wname; Sys.remove oname; res

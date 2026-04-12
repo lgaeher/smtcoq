@@ -562,9 +562,9 @@ let call_cvc4_file _ env rt ro ra rf root =
   let t1 = Sys.time () in
   CoqInterface.msg_solver_status (Printf.sprintf "CVC4 = %.5f" (t1 -. t0));
 
-  if exit_code <> 0 then begin
-    CoqInterface.error ("CVC4 crashed: return code "^string_of_int exit_code);
-  end;
+  if exit_code <> 0 then
+    SolverStatus.error_command_failed
+      ~solver:"cvc4" ~command:cvc4_cmd ~exit_code;
 
   (* ignore (Sys.command clean_cmd); *)
 
