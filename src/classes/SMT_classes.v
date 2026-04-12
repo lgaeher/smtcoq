@@ -185,10 +185,31 @@ Proof.
 Qed.
 
 
+Definition type_eqdec {ty:Type} (ed : EqbType ty) := ty.
+
+Definition eqb_of_eqdec {t} (e : EqbType t) : t -> t -> bool :=
+  match e with
+  | {| eqb := eqb |} => eqb
+  end.
+
+
+Record typ_eqdec : Type := Typ_eqdec {
+  teq_carrier : Type;
+  teq_eqdec : EqbType teq_carrier
+}.
+
+Definition eqb_of_typ_eqdec (te : typ_eqdec) :
+  teq_carrier te -> teq_carrier te -> bool :=
+  eqb_of_eqdec te.(teq_eqdec).
+
+
 Record typ_compdec : Type := Typ_compdec {
   te_carrier : Type;
   te_compdec : CompDec te_carrier
 }.
+
+Definition typ_eqdec_of_compdec (tc : typ_compdec) : typ_eqdec :=
+  Typ_eqdec tc.(te_carrier) (eqbtype_of_compdec (c:=tc.(te_compdec))).
 
 
 Section CompDec_from.
@@ -220,6 +241,13 @@ End CompDec_from.
 
 
 (* Register constants for OCaml access *)
+Register typ_eqdec as SMTCoq.classes.SMT_classes.typ_eqdec.
+Register Typ_eqdec as SMTCoq.classes.SMT_classes.Typ_eqdec.
+Register teq_carrier as SMTCoq.classes.SMT_classes.teq_carrier.
+Register teq_eqdec as SMTCoq.classes.SMT_classes.teq_eqdec.
+Register eqb_of_eqdec as SMTCoq.classes.SMT_classes.eqb_of_eqdec.
+Register eqb_of_typ_eqdec as SMTCoq.classes.SMT_classes.eqb_of_typ_eqdec.
+Register typ_eqdec_of_compdec as SMTCoq.classes.SMT_classes.typ_eqdec_of_compdec.
 Register typ_compdec as SMTCoq.classes.SMT_classes.typ_compdec.
 Register Typ_compdec as SMTCoq.classes.SMT_classes.Typ_compdec.
 Register te_carrier as SMTCoq.classes.SMT_classes.te_carrier.

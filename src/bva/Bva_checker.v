@@ -6457,12 +6457,12 @@ Proof. intros. revert a b res k.
 
        assert ([] = map (interp_carry) []). { now simpl. }
 
-       induction k' as [ | xk' xsk' IHk' ].
+       induction k' as [ | xk' IHk' ].
        - intros.
          case a. simpl. rewrite H; apply prop_mult_step_k_h.
          intros. simpl. rewrite H. rewrite prop_mult_step_k_h. simpl. now rewrite map_nth.
        - intros. simpl.
-         rewrite xsk', prop_mult_step_k_h, prop_and_with_bit.
+         rewrite IHk', prop_mult_step_k_h, prop_and_with_bit.
          rewrite <- map_nth, <- Ha, <- H.
          case a. now simpl. simpl. intros.
          case l. now simpl. simpl. intros.
