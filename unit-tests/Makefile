@@ -13,7 +13,7 @@ ROCQC?=rocq compile -I ../src
 
 all: zchaff verit # lfsc abduce
 vernac: zchaffv veritv
-tactics: zchafft veritt lfsc abduce
+tactics: zchafft veritt lfsc abduce baseline
 
 zchaff: zchaffv zchafft
 zchaffv: $(ZCHAFFLOG) Tests_zchaff_vernac.vo
@@ -26,6 +26,8 @@ veritt: Tests_verit_tactics.vo
 lfsc: Tests_lfsc_tactics.vo
 
 abduce: Tests_abduce_tactic.vo
+
+baseline: Tests_compdec_split_baseline.vo
 
 logs: $(OBJ)
 
