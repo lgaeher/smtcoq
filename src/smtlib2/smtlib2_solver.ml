@@ -31,14 +31,34 @@ let create cmd =
   let stdout_in, stdout_out = Unix.pipe () in 
   let stderr_in, stderr_out = Unix.pipe () in 
 
+  let close_all_pipes () =
+    List.iter
+      (fun fd ->
+         try Unix.close fd with _ -> ())
+      [stdin_in; stdin_out; stdout_in; stdout_out; stderr_in; stderr_out]
+  in
+
   (* Create solver process *)
   let pid = 
-    Unix.create_process 
-      executable 
-      cmd 
-      stdin_in
-      stdout_out
-      stderr_out
+    try
+      Unix.create_process
+        executable
+        cmd
+        stdin_in
+        stdout_out
+        stderr_out
+    with
+    | Unix.Unix_error (Unix.ENOENT, "create_process", _) ->
+      close_all_pipes ();
+      CoqInterface.error
+        (asprintf "SMTCoq: solver executable '%s' not found in PATH." executable)
+    | Unix.Unix_error (Unix.EACCES, "create_process", _) ->
+      close_all_pipes ();
+      CoqInterface.error
+        (asprintf "SMTCoq: solver executable '%s' is not executable." executable)
+    | e ->
+      close_all_pipes ();
+      raise e
   in
 
   (* Close our end of the pipe which has been duplicated by the
@@ -175,4 +195,3 @@ let quit s =
     send_command s "(exit)" read_success;
   with Unix.Unix_error _ -> ();
   kill s
-
