@@ -305,7 +305,7 @@ Module Typ.
     Definition interp_eqdec (t:type) : EqbType (interp t) :=
       match t with
       | Tindex i =>
-        teq_eqdec (typ_eqdec_of_compdec (t_i.[of_Z (Z.of_N i)]))
+        eqbtype_of_compdec (c:=te_compdec (t_i.[of_Z (Z.of_N i)]))
       | TZ => eqbtype_of_compdec (c:=Z_compdec)
       | Tbool => eqbtype_of_compdec (c:=bool_compdec)
       | Tpositive => eqbtype_of_compdec (c:=Positive_compdec)
@@ -339,6 +339,31 @@ Module Typ.
       Definition i_eqb (t:type) : interp t -> interp t -> bool :=
         eqb_of_eqdec (interp_eqdec t).
 
+      Definition i_eqb_with
+        (t_i_eq : PArray.array typ_eqdec)
+        (carrier_ok : forall i,
+            teq_carrier (t_i_eq.[of_Z (Z.of_N i)]) = interp (Tindex i))
+        (t:type) : interp t -> interp t -> bool :=
+        match t with
+        | Tindex i =>
+          let te := t_i_eq.[of_Z (Z.of_N i)] in
+          fun x y =>
+            let x' := eq_rect _ (fun T => T) x _ (eq_sym (carrier_ok i)) in
+            let y' := eq_rect _ (fun T => T) y _ (eq_sym (carrier_ok i)) in
+            eqb_of_eqdec (teq_eqdec te) x' y'
+        | TZ => i_eqb TZ
+        | Tbool => i_eqb Tbool
+        | Tpositive => i_eqb Tpositive
+        | TBV n => i_eqb (TBV n)
+        | TFArray ti te => i_eqb (TFArray ti te)
+        end.
+
+      Lemma carrier_ok_of_compdec : forall i,
+          teq_carrier (typ_eqdec_of_compdec (t_i.[of_Z (Z.of_N i)])) =
+          interp (Tindex i).
+      Proof.
+        intros i; reflexivity.
+      Qed.
 
       Lemma eqb_compdec_spec {t} (c : CompDec t) : forall x y,
           eqb_of_compdec c x y = true <-> x = y.
@@ -392,7 +417,7 @@ Module Typ.
 
       Definition i_eqb_eqb (t:type) : interp t -> interp t -> bool :=
         match t with
-        | Tindex i => eqb_of_typ_eqdec (typ_eqdec_of_compdec (t_i.[of_Z (Z.of_N i)]))
+        | Tindex i => eqb_of_compdec (t_i.[of_Z (Z.of_N i)]).(te_compdec)
         | TZ => Z.eqb (* Zeq_bool *)
         | Tbool => Bool.eqb
         | Tpositive => Pos.eqb

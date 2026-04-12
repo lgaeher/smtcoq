@@ -12,6 +12,18 @@ Make array-related requirements (`OrdType` / `Comparable`) required **only** whe
 - Use `typ_eqdec` as the default type environment for `Tindex`.
 - Require/derive `typ_compdec` only at array interpretation points (`select`, `store`, `diff`).
 
+## Revised Strategy (After Checkpoint Experiments)
+
+- Keep runtime checker semantics unchanged until equivalence is proved end-to-end.
+  - Do **not** change core `Tindex` runtime equality away from `eqb_of_compdec` yet.
+  - Do **not** change `typ_compdec` record shape yet (it caused significant tactic slowdown/timeouts).
+- Introduce eq-only APIs and compatibility lemmas first (`eqcast` bridge), then migrate call sites under proof.
+- Only switch runtime semantics after:
+  1. Coq proof of equivalence for migrated paths,
+  2. OCaml reconstruction alignment,
+  3. regression suite passes (including baseline and array paths).
+- Treat OCaml eq-table plumbing as preparatory only until Coq-side migration is complete.
+
 ---
 
 ## Phase 0 — Baseline and Safety Nets
@@ -51,10 +63,15 @@ File:
 - `src/SMT_terms.v`
 
 Steps:
-1. Change `t_i` environment from `PArray.array typ_compdec` to `PArray.array typ_eqdec` in non-array parts.
-2. Refactor `Typ.interp_compdec_aux` and related functions into eq-only equivalents (keep compatibility wrappers temporarily).
-3. Ensure all non-array operators and formula interpretation use eq-only payload.
-4. Keep array operator interpretation paths temporarily wired through adapter functions.
+1. Keep `t_i : PArray.array typ_compdec` as runtime source of truth in this phase.
+2. Introduce eq-only interfaces and bridge functions in `SMT_terms.v` (e.g. `i_eqb_with` + carrier compatibility proof obligations).
+3. Prove compatibility lemmas for non-array equality paths without changing checker runtime behavior.
+4. Keep array operator interpretation paths unchanged.
+
+Exit criteria:
+- New eq-only bridge API exists and compiles.
+- Baseline tests still pass with no performance regression.
+- No change to runtime `Tindex` semantics yet.
 
 Hotspots:
 - `Tindex` interpretation.
@@ -72,12 +89,10 @@ Files:
 - `src/array/Array_checker.v` (and adjacent array proof files)
 
 Steps:
-1. At `BO_select` / `TO_store` / `BO_diffarray` interpretation sites, require strong payload explicitly.
-2. Introduce an explicit lookup/bridge for array-capable sort info:
-   - either side table,
-   - or on-demand reconstruction with clear failure.
+1. Migrate non-array checker proofs to consume eq-only bridge lemmas (still sourced from compdec table).
+2. Isolate strong requirements (`OrdType`/`Comparable`) to array-specific operators/proofs.
 3. Keep `FArray` semantics unchanged in this phase.
-4. Update array checker lemmas/signatures to consume strong payload only in array-specific contexts.
+4. Update array checker lemmas/signatures only after non-array migration is stable.
 
 Deliverable: ordering/comparison assumptions are confined to array theory code paths.
 
@@ -91,11 +106,12 @@ Files:
 - `src/trace/coqTerms.ml` (if constants/signatures need updates)
 
 Steps:
-1. Build/export eq-only table for `t_i` by default.
-2. Detect array usage during reification (`select`/`store`/`diff`, `TFArray`).
-3. Require/build strong payload only when arrays are present.
-4. Produce explicit user-facing errors when arrays are used but strong instances are missing.
-5. Keep existing behavior for array-enabled goals.
+1. Keep existing compdec-based reconstruction semantics as default.
+2. Maintain eq-table generation/plumbing as auxiliary data only.
+3. Switch OCaml reconstruction (`smtAtom`/checker calls) to eq-only constants only after Coq equivalence lemmas are in place.
+4. Detect array usage during reification (`select`/`store`/`diff`, `TFArray`).
+5. Require/build strong payload only when arrays are present.
+6. Produce explicit user-facing errors when arrays are used but strong instances are missing.
 
 Deliverable: users not using arrays are no longer blocked by missing `Comparable`.
 
@@ -108,9 +124,13 @@ Files:
 - solver frontends (`src/verit/verit.ml`, `src/lfsc/lfsc.ml`) only as needed
 
 Steps:
-1. Ensure proof-term construction uses new table type/signatures.
+1. Introduce checker/tactic signature changes only after Phases 2–4 equivalence milestones.
+2. Roll out integration in small steps (one checker entrypoint at a time), measuring performance after each.
 2. Preserve existing command/tactic user interface.
 3. Ensure solver logic gating remains unchanged (`LArrays` behavior still explicit).
+
+Safety rule:
+- If a step changes SMT semantics, require explicit regression confirmation before merging.
 
 Deliverable: tactics continue to work, now with reduced obligations for non-array goals.
 
@@ -138,6 +158,8 @@ Deliverable: stable split architecture with clear user guidance.
 3. **Array goals missing strong instances**
    - should fail with clear, non-anomalous error.
 4. `make` + existing test suite.
+5. No new timeout regressions on `unit-tests/Tests_compdec_split_baseline.v`.
+6. No spurious SAT models introduced by semantic refactors.
 
 ---
 
