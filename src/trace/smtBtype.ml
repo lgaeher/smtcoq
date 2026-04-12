@@ -159,6 +159,25 @@ let interp_tbl reify =
   CoqTerms.mkArray (Lazy.force ctyp_compdec, t)
 
 
+let interp_tbl_eqdec reify =
+  let t_comp = interp_tbl reify in
+  let t = Array.make (reify.count + 1)
+      (mklApp ctyp_eqdec_of_compdec [|Lazy.force cunit_typ_compdec|]) in
+  let set c bt =
+    match bt with
+    | Tindex it ->
+      (match it.hval with
+       | CompDec compdec ->
+         t.(it.index) <- mklApp ctyp_eqdec_of_compdec [|compdec|];
+         Some bt
+       | Delayed _ -> assert false)
+    | _ -> Some bt
+  in
+  Hashtbl.filter_map_inplace set reify.tbl;
+  ignore t_comp;
+  CoqTerms.mkArray (Lazy.force ctyp_eqdec, t)
+
+
 let to_list reify =
   let set _ t acc = match t with
       | Tindex it -> (it.index,it)::acc
@@ -166,6 +185,7 @@ let to_list reify =
   Hashtbl.fold set reify.tbl []
 
 let make_t_i rt = interp_tbl rt
+let make_t_i_eq rt = interp_tbl_eqdec rt
 
 
 (* let interp_t t_i t =

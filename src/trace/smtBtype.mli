@@ -46,10 +46,12 @@ val of_coq_compdec : reify_tbl -> CoqInterface.constr -> CoqInterface.constr -> 
 val get_coq_type_op : int -> CoqInterface.constr
 
 val interp_tbl : reify_tbl -> CoqInterface.constr
+val interp_tbl_eqdec : reify_tbl -> CoqInterface.constr
 
 val to_list : reify_tbl ->  (int * indexed_type) list
 
 val make_t_i : reify_tbl -> CoqInterface.constr
+val make_t_i_eq : reify_tbl -> CoqInterface.constr
 
 val dec_interp : CoqInterface.constr -> btype -> CoqInterface.constr
 val ord_interp : CoqInterface.constr -> btype -> CoqInterface.constr

@@ -303,7 +303,15 @@ Module Typ.
       projT2 (interp_compdec_aux t).
 
     Definition interp_eqdec (t:type) : EqbType (interp t) :=
-      eqbtype_of_compdec (c:=interp_compdec t).
+      match t with
+      | Tindex i =>
+        teq_eqdec (typ_eqdec_of_compdec (t_i.[of_Z (Z.of_N i)]))
+      | TZ => eqbtype_of_compdec (c:=Z_compdec)
+      | Tbool => eqbtype_of_compdec (c:=bool_compdec)
+      | Tpositive => eqbtype_of_compdec (c:=Positive_compdec)
+      | TBV n => eqbtype_of_compdec (c:=BV_compdec n)
+      | TFArray ti te => eqbtype_of_compdec (c:=interp_compdec (TFArray ti te))
+      end.
 
 
     Definition interp_ftype (t:ftype) :=
@@ -404,7 +412,7 @@ Module Typ.
       Proof.
         intros.
         unfold i_eqb.
-        apply eqb_compdec_refl.
+        apply eqb_refl.
       Qed.
 
 
@@ -421,7 +429,7 @@ Module Typ.
       Proof.
         intros.
         unfold i_eqb.
-        apply (eqb_compdec_trans _ x y z); auto.
+        apply (eqb_trans x y z); auto.
       Qed.
 
 

@@ -217,6 +217,13 @@ val cFite : coqTerm
 val cFbbT : coqTerm
 
 (* SMTCoq Classes *)
+val ctyp_eqdec : coqTerm
+val cTyp_eqdec : coqTerm
+val cteq_carrier : coqTerm
+val cteq_eqdec : coqTerm
+val ceqb_of_eqdec : coqTerm
+val ceqb_of_typ_eqdec : coqTerm
+val ctyp_eqdec_of_compdec : coqTerm
 val ctyp_compdec : coqTerm
 val cTyp_compdec : coqTerm
 val cte_carrier : coqTerm

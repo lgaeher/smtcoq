@@ -263,6 +263,13 @@ let cFbbT = terms_gc "Form.FbbT"
 (* SMTCoq Classes *)
 let classes_prefix = "SMTCoq.classes.SMT_classes"
 let classes_gc = gc classes_prefix
+let ctyp_eqdec = classes_gc "typ_eqdec"
+let cTyp_eqdec = classes_gc "Typ_eqdec"
+let cteq_carrier = classes_gc "teq_carrier"
+let cteq_eqdec = classes_gc "teq_eqdec"
+let ceqb_of_eqdec = classes_gc "eqb_of_eqdec"
+let ceqb_of_typ_eqdec = classes_gc "eqb_of_typ_eqdec"
+let ctyp_eqdec_of_compdec = classes_gc "typ_eqdec_of_compdec"
 let ctyp_compdec = classes_gc "typ_compdec"
 let cTyp_compdec = classes_gc "Typ_compdec"
 let cte_carrier = classes_gc "te_carrier"
