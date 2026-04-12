@@ -1496,9 +1496,9 @@ Transparent build_z_atom.
    Lemma interp_binop_eqb_antisym:
      forall a b va vb,
        interp_atom a = Bval t_i Typ.TZ va -> interp_atom b = Bval t_i Typ.TZ vb ->
-       (interp_bool t_i
-         (apply_binop t_i Typ.TZ Typ.TZ Typ.Tbool (Typ.i_eqb t_i Typ.TZ)
-           (interp a) (interp b)) = false) ->
+        (interp_bool t_i
+          (apply_binop t_i Typ.TZ Typ.TZ Typ.Tbool (Typ.i_eqb_bridge t_i Typ.TZ)
+            (interp a) (interp b)) = false) ->
        negb
        (interp_bool t_i
          (apply_binop t_i Typ.TZ Typ.TZ Typ.Tbool Z.leb

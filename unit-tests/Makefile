@@ -41,11 +41,11 @@ logs: $(OBJ)
 
 
 %.vo %.glob: %.v
-	$(ROCQC) $(ROCQDEBUG) $(ROCQFLAGS) $<
+	LFSCSIGS=../src/lfsc/tests/signatures $(ROCQC) $(ROCQDEBUG) $(ROCQFLAGS) $<
 
 
 %.vio: %.v logs
-	$(ROCQC) $(VIOFLAG) $(ROCQDEBUG) $(ROCQFLAGS) $<
+	LFSCSIGS=../src/lfsc/tests/signatures $(ROCQC) $(VIOFLAG) $(ROCQDEBUG) $(ROCQFLAGS) $<
 
 
 parallel: Tests_zchaff_tactics.vio Tests_verit_tactics.vio Tests_lfsc_tactics.vio Tests_abduce_tactic.vio

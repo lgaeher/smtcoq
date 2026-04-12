@@ -10,7 +10,7 @@
 (**************************************************************************)
 
 
-From Stdlib Require Import Bool List Uint63.
+From Stdlib Require Import Bool List Uint63 FunctionalExtensionality.
 Require Import PArray State SMT_terms.
 Local Open Scope array_scope.
 Local Open Scope uint63_scope.
@@ -250,6 +250,28 @@ Section certif.
       split; intro; rewrite Typ.i_eqb_sym in H; auto.
     Qed.
 
+    Lemma interp_binop_eqb_bridge_eq :
+      forall u a b,
+      Atom.apply_binop t_i u u Typ.Tbool (Typ.i_eqb_bridge t_i u) a b =
+      Atom.apply_binop t_i u u Typ.Tbool (Typ.i_eqb t_i u) a b.
+    Proof.
+      intros u a b.
+      assert (Hf : Typ.i_eqb_bridge t_i u = Typ.i_eqb t_i u).
+      { extensionality x. extensionality y. apply Typ.i_eqb_bridge_eq_i_eqb. }
+      now rewrite Hf.
+    Qed.
+
+    Lemma interp_binop_eqb_bridge_sym :
+      forall u a b,
+      Atom.apply_binop t_i u u Typ.Tbool (Typ.i_eqb_bridge t_i u) a b =
+      Atom.apply_binop t_i u u Typ.Tbool (Typ.i_eqb_bridge t_i u) b a.
+    Proof.
+      intros u a b.
+      rewrite interp_binop_eqb_bridge_eq.
+      rewrite interp_binop_eqb_bridge_eq.
+      apply interp_binop_eqb_sym.
+    Qed.
+
     Lemma interp_binop_eqb_trans:
       forall u a b c,
       Typ.eqb (get_type a) u -> Typ.eqb (get_type b) u -> Typ.eqb (get_type c) u ->
@@ -289,7 +311,11 @@ Section certif.
       rewrite eqb_spec in H7. rewrite eqb_spec in H8. subst.
       tunicity. subst t. rewrite H4, H1;auto with smtcoq_euf smtcoq_core.
       rewrite eqb_spec in H7. rewrite eqb_spec in H8. subst.
-      tunicity. subst t;rewrite interp_binop_eqb_sym in H1;rewrite H4, H1;auto with smtcoq_euf smtcoq_core.
+       tunicity. subst t;
+       rewrite <- interp_binop_eqb_bridge_eq in H1;
+       rewrite interp_binop_eqb_bridge_sym in H1;
+       rewrite interp_binop_eqb_bridge_eq in H1;
+       rewrite H4, H1;auto with smtcoq_euf smtcoq_core.
       - apply get_eq_interp;intros.
       destruct (Misc.reflect_eqb t2 b);subst;tunicity; try subst t.
       + apply (IHeqs u);trivial.
@@ -299,7 +325,10 @@ Section certif.
       case_eq (rho (Lit.blit a));[rewrite H4; intros | simpl;auto].
       destruct H1;[left | auto].
       apply interp_binop_eqb_trans with (4:= H1);trivial.
-      rewrite interp_binop_eqb_sym;trivial.
+      rewrite <- interp_binop_eqb_bridge_eq.
+      rewrite interp_binop_eqb_bridge_sym.
+      rewrite interp_binop_eqb_bridge_eq.
+      trivial.
       + destruct (Misc.reflect_eqb t2 a0); subst;tunicity; try subst t.
       * apply (IHeqs u);trivial.
       simpl;unfold is_true;rewrite orb_true_iff.
@@ -323,8 +352,11 @@ Section certif.
       (* Warning: here, we use decidability of equality over u *)
       case_eq (rho (Lit.blit a));[rewrite H4; intros | simpl;auto].
       destruct H1;[left | auto].
-      apply interp_binop_eqb_trans with (5:= H1);trivial.
-      rewrite interp_binop_eqb_sym;trivial.
+       apply interp_binop_eqb_trans with (5:= H1);trivial.
+       rewrite <- interp_binop_eqb_bridge_eq.
+       rewrite interp_binop_eqb_bridge_sym.
+       rewrite interp_binop_eqb_bridge_eq.
+       trivial.
     Qed.
 
     Lemma valid_check_trans :
@@ -343,7 +375,8 @@ Section certif.
       generalize (Atom.check_aux_interp_hatom _ t_func _ wf_t_atom b). rewrite Typ.eqb_spec in H3. unfold Atom.get_type in H3. rewrite H3. intros [vb HHb].
       unfold Atom.interp_hatom.
       rewrite HHb;simpl;rewrite Typ.cast_refl;simpl.
-      apply Typ.i_eqb_refl.
+      rewrite <- Typ.i_eqb_bridge_eq_i_eqb.
+      apply Typ.i_eqb_bridge_refl.
       + auto with smtcoq_euf.
       - apply get_eq_interp;intros.
       apply check_trans_aux_correct with t;trivial.
@@ -377,7 +410,8 @@ Section certif.
       unfold Atom.interp_hatom.
       rewrite HHa, HHb;simpl;rewrite Typ.cast_refl;simpl.
       intros W;change (is_true (Typ.i_eqb t_i t va vb)) in W.
-      rewrite Typ.i_eqb_spec in W.
+      rewrite <- Typ.i_eqb_bridge_eq_i_eqb in W.
+      rewrite Typ.i_eqb_bridge_spec in W.
       rewrite orb_true_iff, !andb_true_iff in H5;destruct H5 as
         [ [H5 H7] | [H5 H7]].
       rewrite eqb_spec in H5. rewrite eqb_spec in H7. subst.
@@ -413,7 +447,8 @@ Section certif.
        inversion H7.
        apply Eqdep_dec.inj_pair2_eq_dec in H9;trivial with smtcoq_euf smtcoq_core.
        rewrite H9.
-       apply Typ.i_eqb_refl.
+       rewrite <- Typ.i_eqb_bridge_eq_i_eqb.
+       apply Typ.i_eqb_bridge_refl.
       intros x y;destruct (Typ.reflect_eqb x y);auto with smtcoq_euf smtcoq_core.
       (* bop *)
       destruct (Atom.reflect_bop_eqb b0 b1);[subst | auto with smtcoq_euf smtcoq_core].
@@ -434,7 +469,8 @@ Section certif.
       inversion H7.
       apply Eqdep_dec.inj_pair2_eq_dec in H9;trivial with smtcoq_euf smtcoq_core.
       rewrite H9.
-      apply Typ.i_eqb_refl.
+      rewrite <- Typ.i_eqb_bridge_eq_i_eqb.
+      apply Typ.i_eqb_bridge_refl.
       intros x y;destruct (Typ.reflect_eqb x y);auto with smtcoq_euf smtcoq_core.
       (* op *)
       destruct (Misc.reflect_eqb i i0);[subst | auto with smtcoq_euf smtcoq_core].
@@ -456,7 +492,8 @@ Section certif.
       inversion H7.
       apply Eqdep_dec.inj_pair2_eq_dec in H9;trivial with smtcoq_euf smtcoq_core.
       rewrite H9.
-      apply Typ.i_eqb_refl.
+      rewrite <- Typ.i_eqb_bridge_eq_i_eqb.
+      apply Typ.i_eqb_bridge_refl.
       intros x y;destruct (Typ.reflect_eqb x y);auto with smtcoq_euf smtcoq_core.
     Qed.
 

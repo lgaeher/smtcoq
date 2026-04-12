@@ -339,6 +339,16 @@ Module Typ.
       Definition i_eqb (t:type) : interp t -> interp t -> bool :=
         eqb_of_eqdec (interp_eqdec t).
 
+      Definition i_eqb_bridge (t:type) : interp t -> interp t -> bool :=
+        match t with
+        | Tindex i => eqb_of_typ_eqdec (typ_eqdec_of_compdec (t_i.[of_Z (Z.of_N i)]))
+        | TZ => i_eqb TZ
+        | Tbool => i_eqb Tbool
+        | Tpositive => i_eqb Tpositive
+        | TBV n => i_eqb (TBV n)
+        | TFArray ti te => i_eqb (TFArray ti te)
+        end.
+
       Definition i_eqb_with
         (t_i_eq : PArray.array typ_eqdec)
         (carrier_ok : forall i,
@@ -387,6 +397,96 @@ Module Typ.
         unfold i_eqb.
         destruct (interp_eqdec t) as [eqb heqb].
         simpl. apply heqb.
+      Qed.
+
+      Lemma i_eqb_with_spec_nonindex :
+        forall t_i_eq carrier_ok t x y,
+          (forall i, t <> Tindex i) ->
+          i_eqb_with t_i_eq carrier_ok t x y <-> x = y.
+      Proof.
+        intros t_i_eq carrier_ok t x y Hnotindex.
+        destruct t as [ti te | i | | | | ]; simpl in *.
+        - apply i_eqb_spec.
+        - exfalso. now apply (Hnotindex i).
+        - apply i_eqb_spec.
+        - apply i_eqb_spec.
+        - apply i_eqb_spec.
+        - apply i_eqb_spec.
+      Qed.
+
+      Lemma i_eqb_with_TZ :
+        forall t_i_eq carrier_ok x y,
+          i_eqb_with t_i_eq carrier_ok TZ x y = i_eqb TZ x y.
+      Proof. reflexivity. Qed.
+
+      Lemma i_eqb_with_Tbool :
+        forall t_i_eq carrier_ok x y,
+          i_eqb_with t_i_eq carrier_ok Tbool x y = i_eqb Tbool x y.
+      Proof. reflexivity. Qed.
+
+      Lemma i_eqb_with_Tpositive :
+        forall t_i_eq carrier_ok x y,
+          i_eqb_with t_i_eq carrier_ok Tpositive x y = i_eqb Tpositive x y.
+      Proof. reflexivity. Qed.
+
+      Lemma i_eqb_with_TBV :
+        forall t_i_eq carrier_ok n x y,
+          i_eqb_with t_i_eq carrier_ok (TBV n) x y = i_eqb (TBV n) x y.
+      Proof. reflexivity. Qed.
+
+      Lemma i_eqb_with_TFArray :
+        forall t_i_eq carrier_ok ti te x y,
+          i_eqb_with t_i_eq carrier_ok (TFArray ti te) x y = i_eqb (TFArray ti te) x y.
+      Proof. reflexivity. Qed.
+
+      Lemma i_eqb_bridge_eq_i_eqb : forall t x y,
+          i_eqb_bridge t x y = i_eqb t x y.
+      Proof.
+        intros t x y.
+        destruct t; reflexivity.
+      Qed.
+
+      Lemma i_eqb_bridge_spec : forall t x y,
+          i_eqb_bridge t x y <-> x = y.
+      Proof.
+        intros t x y.
+        rewrite i_eqb_bridge_eq_i_eqb.
+        apply i_eqb_spec.
+      Qed.
+
+      Lemma i_eqb_bridge_refl : forall t x,
+          i_eqb_bridge t x x.
+      Proof.
+        intros t x.
+        apply (proj2 (i_eqb_bridge_spec t x x)).
+        reflexivity.
+      Qed.
+
+      Lemma i_eqb_bridge_spec_false : forall t x y,
+          i_eqb_bridge t x y = false <-> x <> y.
+      Proof.
+        intros t x y.
+        rewrite i_eqb_bridge_eq_i_eqb.
+        unfold i_eqb.
+        apply eqb_spec_false.
+      Qed.
+
+      Lemma i_eqb_bridge_sym : forall t x y,
+          i_eqb_bridge t x y = i_eqb_bridge t y x.
+      Proof.
+        intros t x y.
+        repeat rewrite i_eqb_bridge_eq_i_eqb.
+        unfold i_eqb.
+        apply eqb_sym2.
+      Qed.
+
+      Lemma i_eqb_bridge_trans : forall t x y z,
+          i_eqb_bridge t x y -> i_eqb_bridge t y z -> i_eqb_bridge t x z.
+      Proof.
+        intros t x y z Hxy Hyz.
+        repeat rewrite i_eqb_bridge_eq_i_eqb in *.
+        unfold i_eqb in *.
+        eapply eqb_trans; eauto.
       Qed.
 
       Lemma i_eqb_spec_false : forall t x y, i_eqb t x y = false <-> x <> y.
