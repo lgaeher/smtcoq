@@ -24,6 +24,37 @@ Make array-related requirements (`OrdType` / `Comparable`) required **only** whe
   3. regression suite passes (including baseline and array paths).
 - Treat OCaml eq-table plumbing as preparatory only until Coq-side migration is complete.
 
+## Current Status
+
+- **Phase 0:** done.
+  - Baseline test file added: `unit-tests/Tests_compdec_split_baseline.v`.
+- **Phase 1:** done.
+  - `typ_eqdec` and conversion helpers added in `src/classes/SMT_classes.v`.
+- **Phase 2:** done (per revised criteria).
+  - Eq-only bridge APIs/lemmas added in `src/SMT_terms.v` (`i_eqb_with`, `i_eqb_bridge`, bridge lemmas).
+  - Runtime `Tindex` semantics remain compdec-based (no switch to eq-only runtime semantics yet).
+- **Phase 3 (Step 1):** in progress.
+  - `lia` migrated to bridge-first proof path (canonical `get_eq_interp` bridge wrapper in `src/lia/Lia.v`; legacy retained for compatibility).
+  - `euf` partially migrated (`src/euf/Euf.v`): canonical bridge wrappers in place (`get_eq_interp`, `check_trans_aux_correct`) with legacy internals retained for brittle branches.
+  - `spl` has partial bridge rewrites; full migration still pending.
+- **Phases 4-6:** not started as active migration phases (only preparatory plumbing done where noted below).
+
+### Committed Checkpoints
+
+- `4231799` baseline tests + migration plan scaffold.
+- `50c2441` `typ_eqdec` scaffolding + warning cleanup.
+- `f4d4d81` type equality routed through eq-only interface.
+- `18f123f` eqdec plumbing checkpoint (no checker threading).
+- `f78bf5e` revised strategy + eqcast bridge.
+- `66a11b1` bridge-lemma proof rewrites.
+- `94eecbe` Lia disequality path migrated to bridge wrappers.
+
+### Safety/Validation Status
+
+- Keep checker runtime semantics unchanged during this stage.
+- `make` and `make -C unit-tests -B baseline` are expected to stay green after each migration slice.
+- No known timeout regressions from the current plan path.
+
 ---
 
 ## Phase 0 — Baseline and Safety Nets
